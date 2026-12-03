@@ -1,156 +1,149 @@
-
 # MCP Tool Guard
 
-**A Python library for cryptographically verifying MCP tool announcements before they are exposed to an MCP client or application.**
+**A Python library for cryptographically verifying MCP tool announcements before they become available to an application.**
 
-MCP clients discover tools from remote servers. However, a discovered tool's name and description do not prove who published it or whether it is authorized.
+MCP servers advertise tools to clients. A malicious server can advertise a tool using the same name as a legitimate one, potentially causing the client to expose an attacker-controlled tool.
 
-An untrusted or impersonating server could advertise a tool with the same name as a legitimate one. If the client accepts that announcement without verification, it may expose an attacker-controlled implementation to the application.
+MCP Tool Guard adds a verification step between **tool discovery** and **tool availability**. It checks each announcement against an administrator-signed registry of authorized providers.
 
-MCP Tool Guard addresses this trust problem by verifying tool announcements against an administrator-signed registry of authorized providers.
+Only verified announcements are included in the returned catalogue.
 
-The library follows a **strict verification model**: an announcement is accepted only when its signature is valid and its provider identity matches the identity configured by the client and authorized by the registry.
-
----
-
-## 1. Design goals
-
-- **Provider authentication:** verify that a tool announcement was signed by an authorized provider.
-- **Tool authorization:** accept only tool names and provider identities registered by an administrator.
-- **Integrity:** verify the signature over a canonical representation of the tool definition.
-- **Strict provider binding:** bind the signature to the provider identity supplied by the MCP client.
-- **Fail-closed behavior:** reject announcements when verification fails, required metadata is missing, or an error occurs.
-- **MCP SDK independence:** operate on tool-announcement data without managing MCP connections or executing tools.
-
-MCP Tool Guard is a verification component, not an MCP client, server, proxy, or tool execution engine.
+**Repository:** [github.com/Yusr73/MCP-Impersonation-Defense-Layer](https://github.com/Yusr73/MCP-Impersonation-Defense-Layer)
 
 ---
 
-## 2. Architecture
+## 1. How it works
 
-The library is organized into five modules.
+The library follows a strict verification model.
 
-| Module | Responsibility |
+1. The administrator maintains a signed registry containing authorized tool names, provider identities, and public keys.
+2. Each provider signs its tool definitions using its private key.
+3. The MCP client discovers tools from its configured servers.
+4. The client associates each announcement with the corresponding server identity from its own configuration.
+5. The client passes the discovered tool index to `ToolGuard`.
+6. The library verifies the announcements and returns accepted tools and verification decisions.
+
+```text
+              MCP CLIENT
+                  |
+                  v
+           Discover tools
+                  |
+                  v
+          Discovered tool index
+                  |
+                  v
+             ToolGuard
+                  |
+          Verify announcements
+                  |
+             +----+----+
+             |         |
+             v         v
+          Accepted   Rejected
+          catalogue  decisions
+             |
+             v
+          Application
+```
+
+**Responsibility boundary**
+
+| MCP client | MCP Tool Guard |
 |---|---|
-| `crypto.py` | JSON canonicalization, ECDSA signing and verification, and PEM key handling |
-| `registry.py` | Load and verify the administrator-signed trust registry |
-| `verifier.py` | Verify an individual announcement against an authorized provider key |
-| `guard.py` | Process an index of announcements and produce accepted tools and verification decisions |
-| `__init__.py` | Expose the public package API |
+| Connects to MCP servers | Verifies the signed registry |
+| Discovers tools | Checks provider authorization |
+| Assigns configured server identities | Verifies tool signatures |
+| Passes announcements to the library | Filters the tool catalogue |
+| Executes selected tools | Returns verification decisions |
 
-### Verification flow
-
-1. The MCP client connects to its configured servers.
-2. The client discovers their advertised tools.
-3. The client associates each announcement with the server identity from its own connection configuration.
-4. The client passes the resulting tool index to `ToolGuard`.
-5. The library looks up the tool name in the verified registry.
-6. It checks the provider identity and signature metadata.
-7. It verifies the signature using an authorized provider public key.
-8. It returns an accepted catalogue and a decision for every announcement.
-
-Only the accepted catalogue should be exposed to the application.
+The library is independent of the MCP SDK. It does not connect to servers, discover tools, or execute tool calls.
 
 ---
 
-## 3. Trust model
+## 2. Security model
 
-MCP Tool Guard relies on two levels of trust.
+The implementation uses two levels of trust:
 
-### Administrator trust
+- **Administrator trust:** the administrator signs the registry. The client verifies it using the administrator's public key.
+- **Provider trust:** each authorized provider signs its tool definitions. The library verifies them using the public key registered for that provider.
 
-The administrator signs the registry using an ECDSA private key.
+A signature covers:
 
-The library receives the corresponding administrator public key and verifies the registry signature before using its contents.
+- Tool name
+- Tool description
+- Input schema
+- Provider identity
 
-This protects the authorization data from unauthorized modification.
+The provider identity is also supplied independently by the MCP client through `server_id`. It must match the identity authorized by the registry.
 
-### Provider trust
+### Cryptographic algorithms
 
-Each registry entry associates a tool with an authorized provider and its public key.
+| Component | Algorithm |
+|---|---|
+| Digital signature | ECDSA |
+| Elliptic curve | NIST P-256 |
+| Hash function | SHA-256 |
+| JSON canonicalization | RFC 8785 (JCS) |
+| Signature encoding | Base64-encoded raw `r || s` |
+| Algorithm identifier | `ES256` |
 
-A provider signs its tool definition using its private key. The library verifies that signature using the corresponding public key from the registry.
-
-The registry therefore defines which providers are authorized to publish which tools.
-
-### Strict provider binding
-
-The provider identity used for verification must come from the MCP client's own connection configuration.
-
-It must not be trusted merely because it appears in a remote announcement.
-
-The signature also covers the provider identity, preventing a valid announcement from being reused under a different configured provider identity.
-
-### Important distinction
-
-A valid signature proves that the corresponding private key signed the canonicalized definition. It does not prove that the tool implementation is safe, that its behavior matches its description, or that the provider's infrastructure has not been compromised.
+The library uses strict, fail-closed verification: an announcement that cannot be verified is rejected.
 
 ---
 
-## 4. Cryptographic design
-
-The implementation uses:
-
-- **ECDSA** for digital signatures.
-- **NIST P-256 / SECP256R1** as the elliptic curve.
-- **SHA-256** as the signature hash function.
-- **RFC 8785 (JCS)** for JSON canonicalization.
-- **Base64** to encode signatures.
-
-Canonicalization ensures that equivalent JSON objects produce the same byte representation before signing and verification.
-
-The signature is represented as Base64-encoded raw `r || s` values, with each value occupying 32 bytes.
-
-The algorithm identifier used in signature metadata is `ES256`.
-
----
-
-## 5. Installation
+## 3. Installation
 
 Clone the repository:
 
 ```bash
-git clone <repository-url>
-cd mcp-tool-guard
+git clone https://github.com/Yusr73/MCP-Impersonation-Defense-Layer.git
+cd MCP-Impersonation-Defense-Layer
 ```
 
-Create and activate a virtual environment:
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-On Windows:
+Activate it.
+
+**Windows (PowerShell):**
 
 ```powershell
-.venv\Scripts\activate
+.venv\Scripts\Activate.ps1
 ```
 
-On Linux or macOS:
+**Linux / macOS:**
 
 ```bash
 source .venv/bin/activate
 ```
 
-Install the package in editable mode:
+Install the library:
 
 ```bash
-pip install -e .
+pip install .
 ```
 
-For development and testing:
+For development and testing, install the optional development dependencies:
 
 ```bash
-pip install -e ".[dev]"
+pip install ".[dev]"
 ```
+
+The package requires Python 3.10 or newer. Its cryptographic and canonicalization dependencies are installed automatically.
 
 ---
 
-## 6. Registry format
+## 4. Configure the trust registry
 
-The registry is a JSON document containing a signed payload and its administrator signature.
+The registry defines which providers are authorized to publish each tool.
 
-Its structure is:
+It is a JSON document containing a signed `payload` and an administrator signature.
+
+Example:
 
 ```json
 {
@@ -160,7 +153,7 @@ Its structure is:
     "tools": {
       "payments.authorize_transaction": [
         {
-          "key_id": "legit-2026-01",
+          "key_id": "payments-key-2026",
           "server_id": "legit_psp",
           "public_key_pem": "-----BEGIN PUBLIC KEY-----..."
         }
@@ -171,55 +164,99 @@ Its structure is:
 }
 ```
 
-Each tool name maps to one or more authorized provider entries.
+Each tool name maps to one or more authorized provider keys.
 
-| Field | Description |
+| Field | Purpose |
 |---|---|
 | `version` | Registry format version |
-| `issued_at` | Registry issuance timestamp |
-| `tools` | Mapping between tool names and authorized provider keys |
-| `key_id` | Identifier for a provider key |
-| `server_id` | Identity of the authorized provider |
-| `public_key_pem` | Provider's public key in PEM format |
-| `signature` | Administrator's signature over the payload |
+| `issued_at` | Registry issuance time |
+| `tools` | Authorized tool/provider associations |
+| `key_id` | Provider key identifier |
+| `server_id` | Authorized provider identity |
+| `public_key_pem` | Provider public key |
+| `signature` | Administrator signature over the payload |
 
-The registry signature covers the `payload` object, not the entire JSON document.
+The administrator public key must be obtained through a trusted channel. It is the trust anchor used to authenticate the registry.
 
 A registry with an invalid signature or malformed contents must not be used.
 
 ---
 
-## 7. Public API
+## 5. Integrate the library into an MCP client
 
-The package exposes `Registry` and `ToolGuard`.
-
-First, load and verify the registry:
+The package exposes two main classes:
 
 ```python
 from mcp_tool_guard import Registry, ToolGuard
+```
+
+The client must already have:
+
+- The administrator's trusted public key.
+- The signed registry.
+- A list of discovered tool announcements.
+- A `server_id` assigned from its own connection configuration to each announcement.
+
+### Step 1 — Load and authenticate the registry
+
+```python
+from mcp_tool_guard import Registry, ToolGuard
+from mcp_tool_guard import crypto
+
+admin_public_key = crypto.load_public_pem(
+    open("admin_public.pem", encoding="utf-8").read()
+)
 
 registry = Registry.load(
     path="registry.json",
-    admin_public_key=admin_public_key,
+    admin_public_key=admin_public_key
 )
 ```
 
-Then initialize the guard:
+`Registry.load()` verifies the administrator's signature before making the registry available.
+
+### Step 2 — Initialize ToolGuard
 
 ```python
 guard = ToolGuard(
     registry=registry,
-    timeout=2.0,
+    timeout=2.0
 )
 ```
 
-The `timeout` parameter specifies the maximum time allowed for an individual signature-verification attempt.
+`timeout` is the maximum time allowed for an individual verification attempt, in seconds.
 
-### Tool announcement format
+### Step 3 — Pass the discovered tool index
 
-The library accepts a list of dictionaries.
+The MCP client is responsible for discovery. Each announcement must include the server identity assigned by the client.
 
-Each announcement must contain:
+```python
+result = guard.filter_tools(tool_index)
+```
+
+This is the main integration point.
+
+### Step 4 — Use the results
+
+```python
+available_tools = result.catalogue
+verification_decisions = result.decisions
+```
+
+- `result.catalogue` contains only accepted announcements.
+- `result.decisions` contains the verification outcome for every processed announcement.
+
+The application should expose only `result.catalogue` to its tool-selection logic.
+
+Keep `result.decisions` for logging, auditing, and monitoring.
+
+---
+
+## 6. Tool announcement format
+
+The library expects a list of dictionaries.
+
+Each announcement follows this structure:
 
 ```python
 announcement = {
@@ -243,169 +280,137 @@ announcement = {
 }
 ```
 
-The `server_id` field is supplied by the MCP client. It is not a trusted field received from the server.
-
 The signature metadata contains:
 
-- `alg`: signature algorithm identifier.
-- `provider_id`: provider identity claimed by the signer.
+- `alg`: signature algorithm.
+- `provider_id`: identity claimed by the signer.
 - `sig`: Base64-encoded signature.
+
+**Important:** `server_id` must be assigned by the MCP client using its own connection configuration. Do not simply copy a server-provided identity into this field.
 
 The signed payload contains the tool name, description, input schema, and provider identity.
 
-### Filtering an index
+---
 
-```python
-result = guard.filter_tools(tool_index)
-```
+## 7. Understanding verification decisions
 
-The result contains two collections:
-
-```python
-result.catalogue
-result.decisions
-```
-
-- `catalogue` contains only accepted announcements.
-- `decisions` contains the verification outcome for every processed announcement.
-
-A decision exposes:
-
-| Attribute | Meaning |
-|---|---|
-| `tool_name` | Announced tool name |
-| `server_id` | Client-supplied provider identity |
-| `accepted` | Whether the announcement passed verification |
-| `reason` | Verification outcome |
-| `key_id` | Authorized provider key used, if accepted |
-| `verification_time` | Time spent processing the announcement |
-
-### Decision reasons
+Every processed announcement receives a decision.
 
 | Reason | Meaning |
 |---|---|
-| `ACCEPTED` | Signature and provider identity were verified |
+| `ACCEPTED` | Valid signature and authorized provider |
 | `UNKNOWN_NAME` | Tool name is absent from the registry |
 | `MISSING_SIGNATURE` | Required signature metadata is missing |
 | `INVALID_SIGNATURE` | Signature verification failed |
-| `PROVIDER_MISMATCH` | Claimed or configured provider identity is not authorized |
-| `TIMEOUT` | Verification exceeded its allowed time |
-| `ERROR` | An unexpected verification or processing error occurred |
+| `PROVIDER_MISMATCH` | Provider identity is not authorized |
+| `TIMEOUT` | Verification exceeded its time limit |
+| `ERROR` | Unexpected verification or processing error |
+
+Each decision exposes:
+
+| Attribute | Description |
+|---|---|
+| `tool_name` | Announced tool name |
+| `server_id` | Client-supplied provider identity |
+| `accepted` | Whether verification succeeded |
+| `reason` | Verification outcome |
+| `key_id` | Authorized provider key used, when accepted |
+| `verification_time` | Processing time in seconds |
 
 ---
 
-## 8. Integration boundary
+## 8. Run the demonstration
 
-MCP Tool Guard deliberately leaves connection management and tool execution to the MCP client.
+The repository includes an interactive PowerShell demonstration.
 
-The intended integration is:
+It simulates tool discovery, generates temporary administrator and provider identities, creates a signed registry, and passes five announcements to the actual library.
 
-```text
-       MCP Client
-           |
-           | Discover tools
-           v
-    Tool Announcements
-           |
-           | Add configured server identity
-           v
-      MCP Tool Guard
-           |
-           | Verify against signed registry
-           v
-    +------+------+
-    |             |
- Accepted       Rejected
- Catalogue      Decisions
-    |
-    v
- Application
+The scenarios include:
+
+- Two legitimate tool announcements.
+- An impersonator using an unauthorized signing key.
+- An unauthorized provider advertising an existing tool.
+- An unknown tool name.
+
+From the repository root, run:
+
+```powershell
+.\demo.ps1
 ```
 
-The client is responsible for:
+The demonstration displays the client integration, verification decisions, and accepted catalogue.
 
-- Connecting to MCP servers.
-- Discovering their tools.
-- Associating announcements with configured server identities.
-- Passing announcements to the library.
-- Exposing only accepted tools to the application.
-- Executing tool calls after selection.
-
-The library is responsible for:
-
-- Verifying the administrator-signed registry.
-- Looking up authorized provider keys.
-- Checking provider identity and signature metadata.
-- Verifying tool-definition signatures.
-- Returning accepted announcements and rejection decisions.
-
-This separation keeps the package reusable across different MCP clients and integration strategies.
+**Note:** the demonstration simulates MCP discovery. It does not connect to real MCP servers or external services. Its generated private keys are temporary and are not saved.
 
 ---
 
-## 9. Timeout behavior
+## 9. Run the tests
 
-Signature verification is performed in an isolated process so that an operation exceeding its timeout can be terminated.
+Install the development dependencies:
 
-This is different from merely measuring elapsed time after verification has completed.
+```bash
+pip install ".[dev]"
+```
 
-**Windows note:** Python's `spawn` multiprocessing mode requires the application's entry point to be protected:
+Run the test suite:
+
+```bash
+pytest -v
+```
+
+The tests cover cryptographic verification, registry integrity, legitimate announcements, impersonation, provider authorization, malformed or missing signatures, and mixed tool indexes.
+
+---
+
+## 10. Limitations and security considerations
+
+MCP Tool Guard authenticates and authorizes tool announcements. It does not provide complete MCP runtime security.
+
+It does not:
+
+- Inspect tool implementation code.
+- Guarantee that a tool behaves as described.
+- Prevent a compromised authorized provider from signing malicious definitions.
+- Secure communication between the client and server.
+- Protect administrator or provider private keys.
+- Automatically revoke or rotate keys.
+- Execute or monitor tool calls.
+
+Private keys must be protected and must never be distributed with the library.
+
+A deployment should define procedures for key storage, rotation, revocation, and registry updates.
+
+**Windows multiprocessing note:** the verification timeout mechanism uses separate processes. Protect the application's entry point with:
 
 ```python
 if __name__ == "__main__":
     result = guard.filter_tools(tool_index)
 ```
 
-Applications should also account for the overhead of starting a process for each verification attempt.
-
 ---
 
-## 10. Security considerations and limitations
+## Project structure
 
-MCP Tool Guard provides cryptographic authentication and authorization of tool announcements. It does not provide complete MCP runtime security.
-
-In particular:
-
-- It does not inspect tool implementation code.
-- It does not validate the runtime behavior of a tool.
-- It does not prevent a compromised authorized provider from signing malicious definitions.
-- It does not secure the communication channel between the MCP client and server.
-- It does not protect provider or administrator private keys.
-- It does not automatically revoke compromised keys.
-- It does not execute or monitor tool calls.
-
-Private keys must be protected and must never be distributed as part of the package or its public examples.
-
-The administrator public key is a trust anchor: replacing it changes which registries the library accepts.
-
-A production deployment should also define key rotation, revocation, registry updates, and secure private-key storage.
-
----
-
-## 11. Development
-
-Install development dependencies:
-
-```bash
-pip install -e ".[dev]"
+```text
+mcp-tool-guard/
+│
+├── src/
+│   └── mcp_tool_guard/
+│       ├── __init__.py
+│       ├── crypto.py
+│       ├── registry.py
+│       ├── verifier.py
+│       └── guard.py
+│
+├── examples/
+│   ├── client_integration.py
+│   └── prepare_demo.py
+│
+├── tests/
+│   └── test_mcp_tool_guard.py
+│
+├── demo.ps1
+├── pyproject.toml
+└── README.md
 ```
-
-Run the test suite:
-
-```bash
-pytest
-```
-
-The tests should cover:
-
-- Canonicalization and cryptographic signing.
-- Valid and invalid signatures.
-- Administrator registry verification.
-- Unknown tools and unauthorized providers.
-- Missing and malformed signature metadata.
-- Timeout and error handling.
-- Mixed indexes containing accepted and rejected announcements.
-
----
-
 
