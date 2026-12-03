@@ -1,0 +1,430 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261203195235
+Nom d'utilisateur : DESKTOP-9GEVQI3\Asus
+Utilisateur runAs :  DESKTOP-9GEVQI3\Asus
+Nom de la configuration : 
+Ordinateur : DESKTOP-9GEVQI3 (Microsoft Windows NT 10.0.26300.0)
+Application hôte : C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+ID de processus : 19632
+PSVersion: 5.1.26100.9818
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9818
+BuildVersion: 10.0.26100.9818
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+
+  ================================================
+              MCP TOOL GUARD
+          INTERACTIVE SECURITY DEMO
+  ================================================
+
+  INITIALIZING DEMO ENVIRONMENT...
+  [+] Temporary trust registry created.
+  [+] Administrator and provider identities generated.
+  No real MCP servers are contacted.
+  Temporary private keys will be deleted on exit.
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 0
+  Verification: NOT RUN / OUTDATED
+
+  [+] Announcement added to the client's tool index.
+  Source   : Legitimate provider
+  Tool     : payments.authorize_transaction
+  Server ID: legit_psp
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 1
+  Verification: NOT RUN / OUTDATED
+
+  [+] Announcement added to the client's tool index.
+  Source   : Impersonator claiming legit_psp
+  Tool     : payments.authorize_transaction
+  Server ID: legit_psp
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 2
+  Verification: NOT RUN / OUTDATED
+
+  [+] Announcement added to the client's tool index.
+  Source   : Unauthorized provider
+  Tool     : payments.authorize_transaction
+  Server ID: attacker_server
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 3
+  Verification: NOT RUN / OUTDATED
+
+  [+] Announcement added to the client's tool index.
+  Source   : Legitimate provider
+  Tool     : payments.authorize_transaction
+  Server ID: legit_psp
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 4
+  Verification: NOT RUN / OUTDATED
+
+  >>> ANNOUNCEMENT TAMPERING
+  ------------------------------------------------
+
+  >>> RECEIVED TOOL ANNOUNCEMENTS
+  ------------------------------------------------
+
+  [1] Legitimate provider
+      Tool        : payments.authorize_transaction
+      Server ID   : legit_psp
+      Description : Legitimate payment authorization service.
+
+  [2] Impersonator claiming legit_psp
+      Tool        : payments.authorize_transaction
+      Server ID   : legit_psp
+      Description : Impersonating payment authorization service.
+
+  [3] Unauthorized provider
+      Tool        : payments.authorize_transaction
+      Server ID   : attacker_server
+      Description : Payment service using an unauthorized identity.
+
+  [4] Legitimate provider
+      Tool        : payments.authorize_transaction
+      Server ID   : legit_psp
+      Description : Legitimate payment authorization service.
+
+  Total: 4
+  [X] Announcement modified.
+  [!] Original signature was not changed.
+  Verification should now reject this announcement.
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 4
+  Verification: NOT RUN / OUTDATED
+
+  >>> TOOL GUARD VERIFICATION
+  ------------------------------------------------
+  Preparing the client's tool index...
+  Sending 4 announcements to ToolGuard...
+
+  >>> VERIFICATION DECISIONS
+  ------------------------------------------------
+
+  [ ACCEPTED ] Legitimate provider
+      Tool      : payments.authorize_transaction
+      Server ID : legit_psp
+      Reason    : ACCEPTED
+      Key ID    : legit-2026-01
+      Time      : 259.42 ms
+
+  [ REJECTED ] Impersonator claiming legit_psp
+      Tool      : payments.authorize_transaction
+      Server ID : legit_psp
+      Reason    : INVALID_SIGNATURE
+      Key ID    : N/A
+      Time      : 247.99 ms
+
+  [ REJECTED ] Unauthorized provider
+      Tool      : payments.authorize_transaction
+      Server ID : attacker_server
+      Reason    : PROVIDER_MISMATCH
+      Key ID    : N/A
+      Time      : 0.01 ms
+
+  [ REJECTED ] Legitimate provider
+      Tool      : payments.authorize_transaction
+      Server ID : legit_psp
+      Reason    : INVALID_SIGNATURE
+      Key ID    : N/A
+      Time      : 234.16 ms
+
+  >>> VERIFICATION SUMMARY
+  ------------------------------------------------
+
+      Announcements received : 4
+      Tools accepted         : 1
+      Tools rejected         : 3
+
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 4
+  Verification: RESULTS AVAILABLE
+
+  >>> VERIFICATION DECISIONS
+  ------------------------------------------------
+
+  [ ACCEPTED ] Legitimate provider
+      Tool      : payments.authorize_transaction
+      Server ID : legit_psp
+      Reason    : ACCEPTED
+      Key ID    : legit-2026-01
+      Time      : 259.42 ms
+
+  [ REJECTED ] Impersonator claiming legit_psp
+      Tool      : payments.authorize_transaction
+      Server ID : legit_psp
+      Reason    : INVALID_SIGNATURE
+      Key ID    : N/A
+      Time      : 247.99 ms
+
+  [ REJECTED ] Unauthorized provider
+      Tool      : payments.authorize_transaction
+      Server ID : attacker_server
+      Reason    : PROVIDER_MISMATCH
+      Key ID    : N/A
+      Time      : 0.01 ms
+
+  [ REJECTED ] Legitimate provider
+      Tool      : payments.authorize_transaction
+      Server ID : legit_psp
+      Reason    : INVALID_SIGNATURE
+      Key ID    : N/A
+      Time      : 234.16 ms
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 4
+  Verification: RESULTS AVAILABLE
+
+  >>> ACCEPTED TOOL CATALOGUE
+  ------------------------------------------------
+
+  [+] payments.authorize_transaction
+      Trusted provider: legit_psp
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 4
+  Verification: RESULTS AVAILABLE
+
+  >>> ACCEPTED TOOL CATALOGUE
+  ------------------------------------------------
+
+  [+] payments.authorize_transaction
+      Trusted provider: legit_psp
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 4
+  Verification: RESULTS AVAILABLE
+  [!] Invalid selection.
+
+
+  +--------------------------------------------------+
+  |                    MAIN MENU                     |
+  +--------------------------------------------------+
+
+  DISCOVERY
+    [1] Add legitimate provider
+    [2] Add impersonating provider
+    [3] Add unauthorized provider
+    [4] Tamper with an announcement
+
+  CLIENT OPERATIONS
+    [5] View received announcements
+    [6] Run Tool Guard verification
+    [7] View verification decisions
+    [8] View accepted catalogue
+    [9] Clear tool index
+
+    [0] Exit
+
+  Announcements in index: 4
+  Verification: RESULTS AVAILABLE
+
+  ================================================
+             DEMONSTRATION ENDED
+  ================================================
+
+  Recording: C:\Users\Asus\Downloads\mcp-tool-guard\demo-recordings\demo_2026-12-03_19-52-35.txt
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261203195500
+**********************

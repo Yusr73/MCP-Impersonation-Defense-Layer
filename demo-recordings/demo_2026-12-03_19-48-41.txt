@@ -1,0 +1,36 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261203194841
+Nom d'utilisateur : DESKTOP-9GEVQI3\Asus
+Utilisateur runAs :  DESKTOP-9GEVQI3\Asus
+Nom de la configuration : 
+Ordinateur : DESKTOP-9GEVQI3 (Microsoft Windows NT 10.0.26300.0)
+Application hôte : C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+ID de processus : 19632
+PSVersion: 5.1.26100.9818
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9818
+BuildVersion: 10.0.26100.9818
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+
+  ##    ##  ######  ########     ########  ######   ######  ##
+  ###  ### ##    ## ##     ##    ##       ##    ## ##    ## ##
+  ## ## ## ##    ## ########     ######   ##       ##       ##
+  ##    ## ##    ## ##   ##       ##       ##       ##       ##
+  ##    ##  ######  ##    ##      ########  ######   ######  ########
+
+             INTERACTIVE SECURITY DEMONSTRATION
+  ==========================================================
+
+  INITIALIZING DEMO ENVIRONMENT...
+PS>Erreur de terminaison (python.exe) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : TypeError: data must be str, not bytes »
+>> Erreur de terminaison (python.exe) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : TypeError: data must be str, not bytes »
+  [X] TypeError: data must be str, not bytes
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261203194841
+**********************

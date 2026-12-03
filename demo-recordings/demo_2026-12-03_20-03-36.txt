@@ -1,0 +1,244 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261203200336
+Nom d'utilisateur : DESKTOP-9GEVQI3\Asus
+Utilisateur runAs :  DESKTOP-9GEVQI3\Asus
+Nom de la configuration : 
+Ordinateur : DESKTOP-9GEVQI3 (Microsoft Windows NT 10.0.26300.0)
+Application hôte : C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+ID de processus : 19632
+PSVersion: 5.1.26100.9818
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9818
+BuildVersion: 10.0.26100.9818
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+
+  ======================================================
+                    MCP TOOL GUARD
+               INTERACTIVE SECURITY DEMO
+  ======================================================
+
+  PROJECT: MCP TOOL GUARD
+  Python : C:\Users\Asus\Downloads\mcp-tool-guard\.venv\Scripts\python.exe
+
+
+  >>> STEP 1 - MCP CLIENT: TOOL DISCOVERY
+  ------------------------------------------------------
+
+  [i] Simulating discovery responses from connected MCP servers...
+
+  [CLIENT] Received 5 tool announcements.
+
+  ================= DISCOVERED INDEX =================
+
+  TOOL #1
+    Name        : payments.authorize_transaction files.search payments.authorize_transaction files.search system.export_secrets
+    Server ID   : legit_psp legit_files legit_psp attacker_server attacker_server
+    Description : Authorize a payment transaction. Search documents in the file repository. Fake payment authorization service. Unauthorized file search service. Export confidential system information.
+    Signature   : Present
+
+  ======================================================
+  [!] Discovery does not establish trust. All announcements remain untrusted.
+
+  >>> STEP 2 - HOW AN MCP CLIENT USES THE LIBRARY
+  ------------------------------------------------------
+
+  [i] Displaying examples/client_integration.py
+
+  1 |
+  2 | """Example of integrating MCP Tool Guard into an MCP client.
+  3 |
+  4 | The MCP client has already discovered tools and associated each
+  5 | announcement with a server identity from its connection configuration.
+  6 |
+  7 | This script demonstrates the defense layer between discovery
+  8 | and making tools available to the application.
+  9 | """
+ 10 |
+ 11 | import json
+ 12 | import sys
+ 13 | from pathlib import Path
+ 14 |
+ 15 |
+ 16 | PROJECT_ROOT = Path(__file__).resolve().parents[1]
+ 17 | sys.path.insert(0, str(PROJECT_ROOT / "src"))
+ 18 |
+ 19 | from mcp_tool_guard import Registry, ToolGuard
+ 20 | from mcp_tool_guard import crypto
+ 21 |
+ 22 |
+ 23 | def protect_tool_catalogue(state_dir: Path) -> dict:
+ 24 |     """Verify discovered tools and return the protected catalogue."""
+ 25 |
+ 26 |     # 1. Load the administrator's trusted public key.
+ 27 |     admin_public_pem = (
+ 28 |         state_dir / "admin_public.pem"
+ 29 |     ).read_text(encoding="utf-8")
+ 30 |
+ 31 |     admin_public_key = crypto.load_public_pem(admin_public_pem)
+ 32 |
+ 33 |     # 2. Load and authenticate the signed trust registry.
+ 34 |     registry = Registry.load(
+ 35 |         state_dir / "registry.json",
+ 36 |         admin_public_key,
+ 37 |     )
+ 38 |
+ 39 |     # 3. Get the tool index previously discovered by the MCP client.
+ 40 |     tool_index = json.loads(
+ 41 |         (state_dir / "discovered_tools.json").read_text(
+ 42 |             encoding="utf-8"
+ 43 |         )
+ 44 |     )
+ 45 |
+ 46 |     # 4. Initialize the defense layer.
+ 47 |     guard = ToolGuard(
+ 48 |         registry=registry,
+ 49 |         timeout=2.0,
+ 50 |     )
+ 51 |
+ 52 |     # 5. Filter the discovered announcements.
+ 53 |     result = guard.filter_tools(tool_index)
+ 54 |
+ 55 |     # 6. Expose only accepted tools to the application.
+ 56 |     available_tools = result.catalogue
+ 57 |
+ 58 |     # 7. Preserve all decisions for auditing and monitoring.
+ 59 |     verification_log = result.decisions
+ 60 |
+ 61 |     return {
+ 62 |         "decisions": [
+ 63 |             {
+ 64 |                 "tool_name": decision.tool_name,
+ 65 |                 "server_id": decision.server_id,
+ 66 |                 "accepted": decision.accepted,
+ 67 |                 "reason": decision.reason,
+ 68 |                 "key_id": decision.key_id,
+ 69 |                 "verification_time_ms": round(
+ 70 |                     decision.verification_time * 1000,
+ 71 |                     2,
+ 72 |                 ),
+ 73 |             }
+ 74 |             for decision in verification_log
+ 75 |         ],
+ 76 |         "catalogue": [
+ 77 |             {
+ 78 |                 "name": tool["name"],
+ 79 |                 "server_id": tool["server_id"],
+ 80 |             }
+ 81 |             for tool in available_tools
+ 82 |         ],
+ 83 |         "summary": {
+ 84 |             "received": len(tool_index),
+ 85 |             "accepted": len(available_tools),
+ 86 |             "rejected": len(verification_log) - len(available_tools),
+ 87 |         },
+ 88 |     }
+ 89 |
+ 90 |
+ 91 | def main():
+ 92 |     if len(sys.argv) != 2:
+ 93 |         raise ValueError(
+ 94 |             "Usage: client_integration.py <state_directory>"
+ 95 |         )
+ 96 |
+ 97 |     result = protect_tool_catalogue(Path(sys.argv[1]))
+ 98 |
+ 99 |     # JSON output is consumed and displayed by the PowerShell client.
+100 |     print(json.dumps(result))
+101 |
+102 |
+103 | if __name__ == "__main__":
+104 |     try:
+105 |         main()
+106 |     except Exception as exc:
+107 |         print(
+108 |             f"{type(exc).__name__}: {exc}",
+109 |             file=sys.stderr,
+110 |         )
+111 |         sys.exit(1)
+
+  ======================================================
+  [+] This is the actual consumer-side integration.
+
+  >>> STEP 3 - CLIENT: APPLYING THE DEFENSE LAYER
+  ------------------------------------------------------
+
+  [i] Loading the administrator's public key...
+  [i] Authenticating the signed registry...
+  [i] Initializing ToolGuard...
+  [i] Filtering the discovered tool index...
+  [+] ToolGuard completed verification.
+
+  >>> STEP 4 - TOOL VERIFICATION DECISIONS
+  ------------------------------------------------------
+
+
+  [ ACCEPTED ] payments.authorize_transaction
+    Server ID  : legit_psp
+    Decision   : ACCEPTED
+    Explanation: Valid signature and authorized provider.
+    Key ID     : payments-key-2026
+    Time       : 206.79 ms
+
+  [ ACCEPTED ] files.search
+    Server ID  : legit_files
+    Decision   : ACCEPTED
+    Explanation: Valid signature and authorized provider.
+    Key ID     : files-key-2026
+    Time       : 193.19 ms
+
+  [ REJECTED ] payments.authorize_transaction
+    Server ID  : legit_psp
+    Decision   : INVALID_SIGNATURE
+    Explanation: Signature does not match the authorized public key.
+    Key ID     : N/A
+    Time       : 198.34 ms
+
+  [ REJECTED ] files.search
+    Server ID  : attacker_server
+    Decision   : PROVIDER_MISMATCH
+    Explanation: Provider identity is not authorized for this tool.
+    Key ID     : N/A
+    Time       : 0.01 ms
+
+  [ REJECTED ] system.export_secrets
+    Server ID  : attacker_server
+    Decision   : UNKNOWN_NAME
+    Explanation: Tool name is absent from the trust registry.
+    Key ID     : N/A
+    Time       : 0.0 ms
+
+  >>> STEP 5 - CLIENT: FILTERED TOOL CATALOGUE
+  ------------------------------------------------------
+
+  The application receives only the following tools:
+
+    [+] payments.authorize_transaction
+        Provider: legit_psp
+
+    [+] files.search
+        Provider: legit_files
+
+  [+] Rejected announcements are excluded from the returned catalogue.
+
+  >>> FINAL SUMMARY
+  ------------------------------------------------------
+
+      Announcements received : 5
+      Tools accepted         : 2
+      Tools rejected         : 3
+
+  ======================================================
+              DEMONSTRATION SUCCESSFUL
+  ======================================================
+
+  Recording saved to:
+  C:\Users\Asus\Downloads\mcp-tool-guard\demo-recordings\demo_2026-12-03_20-03-36.txt
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261203200337
+**********************

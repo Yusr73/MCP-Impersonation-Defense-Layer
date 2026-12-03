@@ -1,0 +1,213 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261203201042
+Nom d'utilisateur : DESKTOP-9GEVQI3\Asus
+Utilisateur runAs :  DESKTOP-9GEVQI3\Asus
+Nom de la configuration : 
+Ordinateur : DESKTOP-9GEVQI3 (Microsoft Windows NT 10.0.26300.0)
+Application hôte : C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+ID de processus : 19632
+PSVersion: 5.1.26100.9818
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9818
+BuildVersion: 10.0.26100.9818
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+
+  ======================================================
+                    MCP TOOL GUARD
+               CLIENT INTEGRATION DEMO
+  ======================================================
+
+  [+] Demo environment initialized.
+  [i] Temporary identities and a signed trust registry will be generated.
+  [i] No real MCP servers or external services are contacted.
+
+
+
+  >>> STEP 1 - MCP CLIENT: TOOL DISCOVERY
+  ------------------------------------------------------
+
+  [i] Simulating responses from connected MCP servers...
+
+  CLIENT RECEIVED 5 ANNOUNCEMENTS
+
+  ================ DISCOVERED TOOL INDEX ================
+
+  TOOL #1
+    Name        : payments.authorize_transaction files.search payments.authorize_transaction files.search system.export_secrets
+    Server ID   : legit_psp legit_files legit_psp attacker_server attacker_server
+    Description : Authorize a payment transaction. Search documents in the file repository. Fake payment authorization service. Unauthorized file search service. Export confidential system information.
+    Signature   : Present
+
+  ======================================================
+  [!] Discovery does not establish trust.
+  [!] All received announcements are still untrusted.
+
+
+
+  >>> STEP 2 - LOAD THE TRUST REGISTRY
+  ------------------------------------------------------
+
+  The client loads the administrator public key and authenticates the signed registry.
+
+  Actual client implementation:
+
+      19 |
+admin_public_key = crypto.load_public_pem(
+      20 |
+(state_dir / "admin_public.pem").read_text(encoding="utf-8")
+      21 |
+)
+      22 |
+
+      23 |
+registry = Registry.load(
+      24 |
+state_dir / "registry.json",
+      25 |
+admin_public_key,
+      26 |
+)
+
+  [i] The registry contains the providers and public keys authorized by the administrator.
+
+
+
+  >>> STEP 3 - INITIALIZE TOOL GUARD
+  ------------------------------------------------------
+
+  The client reads its discovered index and creates the defense component.
+
+  Actual client implementation:
+
+      30 |
+tool_index = json.loads(
+      31 |
+(state_dir / "discovered_tools.json").read_text(encoding="utf-8")
+      32 |
+)
+      33 |
+
+      34 |
+guard = ToolGuard(registry, timeout=2.0)
+
+  [i] The client remains responsible for discovery. ToolGuard handles verification.
+
+
+
+  >>> STEP 4 - VERIFY THE DISCOVERED TOOLS
+  ------------------------------------------------------
+
+  This is the main integration point: the client passes its complete tool index to the library.
+
+  Actual client implementation:
+
+      38 |
+result = guard.filter_tools(tool_index)
+
+      guard.filter_tools(tool_index)
+
+  [i] The library checks every announcement against the trusted registry.
+
+
+
+  >>> STEP 5 - CONSUME THE RESULTS
+  ------------------------------------------------------
+
+  The client separates accepted tools from verification decisions.
+
+  Actual client implementation:
+
+      42 |
+available_tools = result.catalogue
+      43 |
+verification_decisions = result.decisions
+
+  [+] The application will use the accepted catalogue.
+  [i] The decisions remain available for logging and auditing.
+
+
+
+  >>> STEP 6 - EXECUTE THE CLIENT INTEGRATION
+  ------------------------------------------------------
+
+  [i] Running examples/client_integration.py...
+  [i] The code being executed is the code shown in the previous steps.
+
+  [+] ToolGuard returned its verification results.
+
+
+
+  >>> STEP 7 - VERIFICATION DECISIONS
+  ------------------------------------------------------
+
+
+  [ ACCEPTED ] payments.authorize_transaction
+      Server ID : legit_psp
+      Reason    : ACCEPTED
+      Meaning   : Valid signature and authorized provider.
+      Key ID    : payments-key-2026
+      Time      : 315.21 ms
+
+  [ ACCEPTED ] files.search
+      Server ID : legit_files
+      Reason    : ACCEPTED
+      Meaning   : Valid signature and authorized provider.
+      Key ID    : files-key-2026
+      Time      : 278.25 ms
+
+  [ REJECTED ] payments.authorize_transaction
+      Server ID : legit_psp
+      Reason    : INVALID_SIGNATURE
+      Meaning   : Signature does not match the authorized public key.
+      Key ID    : N/A
+      Time      : 271.04 ms
+
+  [ REJECTED ] files.search
+      Server ID : attacker_server
+      Reason    : PROVIDER_MISMATCH
+      Meaning   : Server identity is not authorized for this tool.
+      Key ID    : N/A
+      Time      : 0.01 ms
+
+  [ REJECTED ] system.export_secrets
+      Server ID : attacker_server
+      Reason    : UNKNOWN_NAME
+      Meaning   : Tool name is absent from the trust registry.
+      Key ID    : N/A
+      Time      : 0.0 ms
+
+
+
+  >>> STEP 8 - CLIENT: ACCEPTED TOOL CATALOGUE
+  ------------------------------------------------------
+
+  These tools are now available to the application:
+
+    [+] payments.authorize_transaction
+        Provider: legit_psp
+
+    [+] files.search
+        Provider: legit_files
+
+  >>> FINAL SUMMARY
+  ------------------------------------------------------
+
+      Announcements received : 5
+      Tools accepted         : 2
+      Tools rejected         : 3
+
+  ======================================================
+              DEMONSTRATION SUCCESSFUL
+  ======================================================
+
+  Recording saved to:
+  C:\Users\Asus\Downloads\mcp-tool-guard\demo-recordings\demo_2026-12-03_20-10-42.txt
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261203201217
+**********************
